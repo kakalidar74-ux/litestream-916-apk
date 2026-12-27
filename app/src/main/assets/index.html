@@ -1,0 +1,237 @@
+doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>LiteStream Studio — 9:16 Short Live</title>
+  <style>
+    :root{
+      --bg:#0b0d12; --panel:#131722; --panel2:#1a2030; --line:#283044;
+      --text:#eef2f8; --muted:#9aa6bd; --accent:#ff3b5c; --ok:#22c55e;
+    }
+    *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+      background:var(--bg); color:var(--text); min-height:100dvh;
+      display:flex; flex-direction:column;
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--line);
+      position:sticky; top:0; z-index:20;
+    }
+    .brand{display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px;}
+    .badge{font-size:11px; padding:2px 8px; border-radius:999px; background:#261520; color:#ff7b93; border:1px solid #592638;}
+    .live-btn{
+      border:0; border-radius:10px; padding:8px 14px; font-weight:700;
+      background:var(--accent); color:#fff; cursor:pointer;
+    }
+    .live-btn.active{background:var(--ok); color:#07140c;}
+
+    .app{display:grid; grid-template-columns:1fr; gap:12px; padding:12px; max-width:960px; width:100%; margin:0 auto;}
+    @media(min-width:820px){ .app{grid-template-columns:360px 1fr; align-items:start;} }
+
+    .stage-wrap{display:flex; flex-direction:column; align-items:center; gap:8px;}
+    .stage{
+      position:relative; width:100%; max-width:340px; aspect-ratio:9/16;
+      background:#05070b; border:1px solid var(--line); border-radius:16px;
+      overflow:hidden;
+    }
+    .feed{
+      position:absolute; inset:0;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255,59,92,.28), transparent 45%),
+        radial-gradient(circle at 75% 70%, rgba(56,189,248,.22), transparent 50%),
+        linear-gradient(160deg, #111827, #090c12 65%);
+      transition:filter .12s linear;
+    }
+    .hud-top{
+      position:absolute; top:10px; left:10px; right:10px;
+      display:flex; justify-content:space-between; align-items:center; gap:6px;
+      pointer-events:none;
+    }
+    .pill{
+      background:rgba(10,13,20,.72); border:1px solid rgba(255,255,255,.14);
+      padding:4px 8px; border-radius:8px; font-size:11px; font-weight:600;
+    }
+    .watermark{
+      position:absolute; bottom:18%; left:10px;
+      background:rgba(10,13,20,.7); border-left:3px solid var(--accent);
+      padding:4px 9px; border-radius:6px; font-size:12px; font-weight:700;
+      pointer-events:none;
+    }
+    .chat-box{
+      position:absolute; right:10px; bottom:24%; width:210px; max-height:150px;
+      background:rgba(10,13,20,.76); border:1px solid rgba(255,255,255,.16);
+      border-radius:10px; padding:8px; font-size:11px; overflow:hidden;
+      touch-action:none; cursor:grab;
+    }
+    .chat-title{font-weight:700; color:#cbd5e1; margin-bottom:4px; display:flex; justify-content:space-between;}
+    .chat-msg{margin:3px 0; color:#f1f5f9;}
+    .chat-msg span{color:#ff7b93; font-weight:600;}
+
+    .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px;}
+    .tabs{display:flex; gap:6px; margin-bottom:12px;}
+    .tab{
+      flex:1; padding:8px; border-radius:9px; border:1px solid var(--line);
+      background:var(--panel2); color:var(--muted); font-weight:600; font-size:12px; cursor:pointer;
+    }
+    .tab.active{background:#232b40; color:var(--text); border-color:#475569;}
+    .section{display:none;}
+    .section.active{display:block;}
+    .row{margin-bottom:10px;}
+    label{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:4px;}
+    input[type="range"]{width:100%; accent-color:var(--accent);}
+    input[type="text"], input[type="password"], select{
+      width:100%; padding:9px 10px; border-radius:9px; border:1px solid var(--line);
+      background:var(--panel2); color:var(--text); font-size:13px;
+    }
+    .presets{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;}
+    .btn{
+      padding:8px 10px; border-radius:9px; border:1px solid var(--line);
+      background:var(--panel2); color:var(--text); font-size:12px; font-weight:600; cursor:pointer;
+    }
+    .hint{font-size:11px; color:var(--muted); line-height:1.4;}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>LiteStream Studio</span>
+      <span class="badge">9:16 SHORT LIVE</span>
+    </div>
+    <button id="liveToggle" class="live-btn" type="button">Preview Ready</button>
+  </header>
+
+  <main class="app">
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="feed" id="feed"></div>
+        <div class="hud-top">
+          <span class="pill" id="resPill">720×1280 · 30 FPS</span>
+          <span class="pill" id="statusPill">UI Preview Mode</span>
+        </div>
+        <div class="watermark" id="wmText">@ChannelName</div>
+        <div class="chat-box" id="chatBox">
+          <div class="chat-title"><span>Live Chat</span><span>Drag</span></div>
+          <div id="chatList">
+            <div class="chat-msg"><span>Raja:</span> 9:16 CC clean lag raha hai!</div>
+            <div class="chat-msg"><span>Aarav:</span> Low-end me smooth hai.</div>
+          </div>
+        </div>
+      </div>
+      <div class="hint">Note: Yeh UI/CC/Chat preview hai. Asli YouTube 9:16 RTMP stream ke liye native APK encoder chahiye.</div>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="cc" type="button">CC Grade</button>
+        <button class="tab" data-tab="chat" type="button">Chat Box</button>
+        <button class="tab" data-tab="yt" type="button">YouTube / Eco</button>
+      </div>
+
+      <div class="section active" id="tab-cc">
+        <div class="presets">
+          <button class="btn" type="button" onclick="applyPreset('default')">Default</button>
+          <button class="btn" type="button" onclick="applyPreset('vibrant')">Vibrant Gaming</button>
+          <button class="btn" type="button" onclick="applyPreset('crisp')">Crisp HD</button>
+          <button class="btn" type="button" onclick="applyPreset('moody')">Dark Moody</button>
+        </div>
+        <div class="row"><label>Brightness <span id="vBri">100%</span></label><input id="bri" type="range" min="60" max="150" value="100"></div>
+        <div class="row"><label>Contrast <span id="vCon">105%</span></label><input id="con" type="range" min="70" max="160" value="105"></div>
+        <div class="row"><label>Saturation <span id="vSat">110%</span></label><input id="sat" type="range" min="50" max="180" value="110"></div>
+      </div>
+
+      <div class="section" id="tab-chat">
+        <div class="row">
+          <button class="btn" type="button" onclick="toggleChat()">Chat Box Show / Hide</button>
+          <button class="btn" type="button" onclick="resetChat()">Reset Position</button>
+        </div>
+        <div class="row">
+          <label>Test Comment</label>
+          <input id="chatInput" type="text" placeholder="Comment likhein aur Add dabayein..." />
+        </div>
+        <button class="btn" type="button" onclick="addChat()">Add Comment</button>
+      </div>
+
+      <div class="section" id="tab-yt">
+        <div class="row">
+          <label>Channel Handle / Watermark</label>
+          <input id="handleInput" type="text" value="@ChannelName" oninput="updateWm()" />
+        </div>
+        <div class="row">
+          <label>RTMP Server URL</label>
+          <input type="text" value="rtmp://a.rtmp.youtube.com/live2" />
+        </div>
+        <div class="row">
+          <label>Stream Key</label>
+          <input type="password" placeholder="YouTube Stream Key (native build me)" />
+        </div>
+        <div class="row">
+          <label>Low-End Performance Mode</label>
+          <select id="ecoMode" onchange="updateEco()">
+            <option value="480×854 · 30 FPS (Eco)">480×854 · 30 FPS (Eco)</option>
+            <option value="720×1280 · 30 FPS (Balanced)" selected>720×1280 · 30 FPS (Balanced)</option>
+            <option value="720×1280 · 60 FPS (Smooth)">720×1280 · 60 FPS (Smooth)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const feed = document.getElementById('feed');
+    const bri = document.getElementById('bri'), con = document.getElementById('con'), sat = document.getElementById('sat');
+    function updateCC(){
+      document.getElementById('vBri').textContent = bri.value + '%';
+      document.getElementById('vCon').textContent = con.value + '%';
+      document.getElementById('vSat').textContent = sat.value + '%';
+      feed.style.filter = `brightness(${bri.value}%) contrast(${con.value}%) saturate(${sat.value}%)`;
+    }
+    [bri,con,sat].forEach(el => el.addEventListener('input', updateCC));
+    updateCC();
+
+    function applyPreset(p){
+      if(p==='default'){ bri.value=100; con.value=105; sat.value=110; }
+      if(p==='vibrant'){ bri.value=108; con.value=122; sat.value=145; }
+      if(p==='crisp'){ bri.value=104; con.value=132; sat.value=105; }
+      if(p==='moody'){ bri.value=88; con.value=128; sat.value=85; }
+      updateCC();
+    }
+
+    document.querySelectorAll('.tab').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const chatBox = document.getElementById('chatBox');
+    const stage = document.getElementById('stage');
+    let drag=false, sx=0, sy=0, ox=0, oy=0;
+    chatBox.addEventListener('pointerdown', e=>{
+      drag=true; sx=e.clientX; sy=e.clientY;
+      const r=chatBox.getBoundingClientRect(), sr=stage.getBoundingClientRect();
+      ox=r.left-sr.left; oy=r.top-sr.top;
+      chatBox.setPointerCapture(e.pointerId);
+    });
+    chatBox.addEventListener('pointermove', e=>{
+      if(!drag) return;
+      const sr=stage.getBoundingClientRect();
+      let nx = Math.max(6, Math.min(sr.width - chatBox.offsetWidth - 6, ox + (e.clientX - sx)));
+      let ny = Math.max(6, Math.min(sr.height - chatBox.offsetHeight - 6, oy + (e.clientY - sy)));
+      chatBox.style.left = nx + 'px'; chatBox.style.top = ny + 'px'; chatBox.style.right = 'auto'; chatBox.style.bottom = 'auto';
+    });
+    chatBox.addEventListener('pointerup', ()=> drag=false);
+
+    function toggleChat(){ chatBox.style.display = (chatBox.style.display === 'none') ? 'block' : 'none'; }
+    function resetChat(){ chatBox.style.display='block'; chatBox.style.left='auto'; chatBox.style.top='auto'; chatBox.style.right='10px'; chatBox.style.bottom='24%'; }
+    function addChat(){
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim(); if(!txt) return;
+      const d = document.createElement('div'); d.className='chat-msg';
+      d.innerHTML = '<span>Viewer:</span> ' + txt.replace(/</g,'&lt;');
+      const list = document.getElementById('chatList');
+      list.appendChild(d); if(
